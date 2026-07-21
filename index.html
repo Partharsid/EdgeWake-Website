@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EdgeWake | Ultra-low-power Forest Guardian</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+  
+  <div class="ambient-background">
+    <div class="ember ember-1"></div>
+    <div class="ember ember-2"></div>
+    <div class="ember ember-3"></div>
+  </div>
+
+  <nav class="site-nav">
+    <div class="logo">EdgeWake</div>
+    <a href="#deep-dive" class="nav-cta">Go Deeper ↓</a>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <div class="badge">Research Project</div>
+        <h1 class="hero-title">The smartest sensor knows when <em>not</em> to work.</h1>
+        <p class="hero-subtitle">EdgeWake is a battery-powered forest surveillance node that sleeps 99.9% of the time, awakening only to verify and capture real threats using Edge AI.</p>
+        <button class="primary-btn" onclick="document.getElementById('deep-dive').scrollIntoView({behavior: 'smooth'})">Explore the Technical Architecture</button>
+      </div>
+    </section>
+
+    <section class="cascade-section">
+      <div class="section-header">
+        <h2>The 5-Tier Cascade</h2>
+        <p>Radical power efficiency achieved through progressive escalation.</p>
+      </div>
+      
+      <div class="cascade-grid">
+        <div class="tier-card" data-tier="1">
+          <div class="tier-num">01</div>
+          <h3>Deep Sleep</h3>
+          <div class="tier-stat">~10 µA</div>
+          <p>The ESP32-CAM shuts down its brain, WiFi, and Camera. Only the hardware pins listen. It draws almost zero power.</p>
+        </div>
+        <div class="tier-card" data-tier="2">
+          <div class="tier-num">02</div>
+          <h3>Hardware Interrupt</h3>
+          <div class="tier-stat">~80 mA</div>
+          <p>A Flame or Vibration sensor physically jolts the processor awake only when a massive environmental spike occurs.</p>
+        </div>
+        <div class="tier-card" data-tier="3">
+          <div class="tier-num">03</div>
+          <h3>Edge AI Verification</h3>
+          <div class="tier-stat">~82 mA</div>
+          <p>The microphone powers up and a 1D Convolutional Neural Network (TinyML) listens for chainsaws or fire crackling.</p>
+        </div>
+        <div class="tier-card" data-tier="4">
+          <div class="tier-num">04</div>
+          <h3>Visual Capture</h3>
+          <div class="tier-stat">~150 mA</div>
+          <p>If the AI confirms the threat, the OV2640 camera powers up, flashes the LED, and captures JPEG evidence.</p>
+        </div>
+        <div class="tier-card" data-tier="5">
+          <div class="tier-num">05</div>
+          <h3>Cloud Handoff</h3>
+          <div class="tier-stat">~200 mA</div>
+          <p>The WiFi radio turns on, securely streams the photo payload directly to a Telegram Bot, and immediately returns to Tier 1.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="deep-dive" class="deep-dive-section">
+      <div class="section-header">
+        <h2>Technical Deep Dive</h2>
+        <p>Explore the firmware structure and the mathematics of our power efficiency.</p>
+      </div>
+
+      <div class="tab-container">
+        <div class="tab-nav">
+          <button class="tab-btn active" data-target="code">Firmware Architecture</button>
+          <button class="tab-btn" data-target="battery">Battery Analysis</button>
+          <button class="tab-btn" data-target="diagram">Block Diagram</button>
+        </div>
+
+        <div class="tab-content active" id="code">
+          <div class="code-explanation">
+            <h3>Linear, Comment-Driven Logic</h3>
+            <p>The firmware was completely rebuilt to eliminate complex abstractions. It uses a top-to-bottom procedural flow in <code>EdgeWake_Main.ino</code>.</p>
+            <pre><code>// -------------------------------------------------------------
+// TIER 3: Edge Verification (Listen with the Microphone & AI)
+// -------------------------------------------------------------
+bool isRealThreat = false;
+  
+if (initMicrophone()) {
+  isRealThreat = verifyThreatAudio(); // Runs the Edge Impulse 1D CNN
+  deinitMicrophone(); // Free the I2S pins for the camera
+}</code></pre>
+            <p><strong>Memory Optimization:</strong> The Telegram HTTP POST request bypasses RAM allocation crashes by streaming the multipart boundary payload directly from the camera's PSRAM buffer via <code>WiFiClientSecure.write()</code>.</p>
+            <p><strong>Debounce Trap Resolved:</strong> Re-trigger loops are prevented mechanically by enforcing a blocking <code>delay(5000)</code> prior to issuing <code>esp_deep_sleep_start()</code>, allowing the analog sensor capacitors to drain completely.</p>
+          </div>
+        </div>
+
+        <div class="tab-content" id="battery">
+          <div class="battery-analysis">
+            <h3>Calculated Efficiency: 2.1 Years</h3>
+            <p>EdgeWake's software architecture guarantees that if standard hardware optimizations are applied (swapping the inefficient AMS1117 voltage regulator for a low-dropout MCP1700), the exact same code achieves over 2 years of surveillance on a single 18650 battery cell.</p>
+            
+            <div class="math-box">
+              <span>Active Energy = (135 mA * 0.0028 hours) = 0.378 mAh/day</span>
+              <span>Sleep Energy = (0.115 mA * 24 hours) = 2.76 mAh/day</span>
+              <span>Total Daily Drain = 3.138 mAh/day</span>
+              <br>
+              <span class="highlight">Battery Life = 2400 mAh / 3.138 mAh/day = 764 days (2.1 Years)</span>
+            </div>
+            
+            <p>Without hardware modifications, the "Stock" prototype achieves ~39 days by utilizing bare sensor switches directly wired to the ESP32 RTC GPIO pins, completely bypassing the power-hungry LM393 comparator boards.</p>
+          </div>
+        </div>
+
+        <div class="tab-content" id="diagram">
+          <div class="diagram-container">
+            <pre class="ascii-diagram">
+                    ┌─────────────┐
+                    │  FLAME      │
+                    │  SENSOR     │
+                    │ VCC ── 3V3  │──────── ESP32-CAM 3V3
+                    │ GND ── GND  │──────── ESP32-CAM GND
+                    │ DO  ── DATA │──────── ESP32-CAM GPIO 13 (RTC ext1)
+                    └─────────────┘
+
+                    ┌─────────────┐
+                    │  VIBRATION  │
+                    │  SENSOR     │
+                    │ DO  ── DATA │──────── ESP32-CAM GPIO 33 (RTC ext1)
+                    └─────────────┘
+
+                    ┌─────────────┐
+                    │  INMP441    │
+                    │  MICROPHONE │
+                    │ WS  ── CLK  │──────── ESP32-CAM GPIO 14
+                    │ SCK ── CLK  │──────── ESP32-CAM GPIO 15
+                    │ SD  ── DATA │──────── ESP32-CAM GPIO 12
+                    └─────────────┘
+            </pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>EdgeWake Research Project &copy; 2026. Built for remote forest environments.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
