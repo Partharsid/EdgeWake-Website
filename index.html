@@ -9,13 +9,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 </head>
 <body>
-  
+
   <nav class="site-nav">
     <div class="logo">EDGEWAKE //</div>
     <div class="nav-links">
       <a href="index.html" class="active">Overview</a>
       <a href="code.html">Firmware & Code</a>
       <a href="analysis.html">Analytics</a>
+      <a href="https://github.com/Partharsid/EdgeWake" target="_blank" style="color:var(--primary)">GitHub ↗</a>
     </div>
   </nav>
 
@@ -39,7 +40,7 @@
         <h2>Project Parameters</h2>
       </div>
       <div class="bento-grid">
-        
+
         <div class="bento-item">
           <div class="bento-label">01 // CURRENT REQUIREMENTS</div>
           <h3>Severe power constraints in remote environments.</h3>
@@ -56,6 +57,12 @@
           <div class="bento-label">03 // CURRENT AVAILABILITY</div>
           <h3>Prototype deployed and validated.</h3>
           <p>The current hardware stack (ESP32-CAM, INMP441, SW-420, KY-026) is fully available and costs under $15 per node. The firmware is open-source and the Telegram integration allows immediate global deployment without server hosting.</p>
+        </div>
+
+        <div class="bento-item">
+          <div class="bento-label">04 // FUTURE ROADMAP</div>
+          <h3>What can be added to the project.</h3>
+          <p>Future development aims to incorporate LoRaWAN for extremely remote areas without WiFi coverage, adding solar-trickle charging for infinite theoretical battery life, and expanding the TinyML model to classify specific animal poacher signatures (gunshots/vehicles).</p>
         </div>
 
       </div>
@@ -99,10 +106,21 @@
       </div>
     </section>
 
+    <section class="dev-profile">
+      <div class="bento-label">LEAD DEVELOPER</div>
+      <h2>Parth Arsid</h2>
+      <p>Full-Stack Developer & Entrepreneur. Expertise spans WordPress, Firebase, Flutter, Java, and hardware edge AI. Integrating LLM APIs (Gemini, OpenAI) and n8n workflows to build highly profitable, active ventures rather than basic test designs.</p>
+      <div class="dev-links">
+        <a href="mailto:partharsid@gmail.com">partharsid@gmail.com</a>
+        <a href="https://partharsid.dev" target="_blank">partharsid.dev</a>
+        <a href="https://github.com/Partharsid/EdgeWake" target="_blank">GitHub Repo</a>
+      </div>
+    </section>
+
   </main>
 
   <footer>
-    <p>EdgeWake Research Project &copy; 2026</p>
+    <p>EdgeWake Research Project &copy; 2026. Open Source Hardware.</p>
   </footer>
 
   <script src="script.js"></script>

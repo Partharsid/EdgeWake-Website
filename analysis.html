@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
@@ -16,6 +17,7 @@
       <a href="index.html">Overview</a>
       <a href="code.html">Firmware & Code</a>
       <a href="analysis.html" class="active">Analytics</a>
+      <a href="https://github.com/Partharsid/EdgeWake" target="_blank" style="color:var(--primary)">GitHub ↗</a>
     </div>
   </nav>
 
@@ -28,7 +30,11 @@
     <section class="analysis-section">
       <div class="section-heading">
         <h2>Power Consumption by Tier</h2>
-        <p>The entire philosophy of EdgeWake is that WiFi and AI consume massive amounts of battery. By keeping the device in Deep Sleep and only waking up in isolated Tiers, we drastically reduce the average current draw.</p>
+        <p>A visual breakdown of the cascade's active current draw. Note how the device rapidly jumps from microamps to 200mA, but only for a fraction of a second.</p>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="powerChart"></canvas>
       </div>
 
       <div class="data-table-wrapper">
@@ -45,7 +51,7 @@
             <tr>
               <td class="accent-text">01</td>
               <td>Deep Sleep (Base State)</td>
-              <td><strong>~10 µA</strong></td>
+              <td><strong>~0.01 mA (10 µA)</strong></td>
               <td>99.9% of the time</td>
             </tr>
             <tr>
@@ -90,6 +96,10 @@
         <p>Assuming a standard 18650 Li-ion battery (3000 mAh, derated to 2400 mAh) and 2 false alarms per day.</p>
       </div>
 
+      <div class="chart-container">
+        <canvas id="lifeChart"></canvas>
+      </div>
+
       <div class="bento-grid">
 
         <div class="bento-item">
@@ -129,9 +139,94 @@
   </main>
 
   <footer>
-    <p>EdgeWake Research Project &copy; 2026</p>
+    <div class="dev-links" style="justify-content:center; padding-bottom: 16px;">
+      <a href="https://github.com/Partharsid/EdgeWake" target="_blank">GitHub Repository</a>
+      <a href="https://partharsid.dev" target="_blank">Developer Profile</a>
+    </div>
+    <p>EdgeWake Research Project &copy; 2026. Open Source Hardware.</p>
   </footer>
 
   <script src="script.js"></script>
+  <script>
+    // Chart.js Configuration
+    const powerCtx = document.getElementById('powerChart').getContext('2d');
+    new Chart(powerCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Tier 1 (Sleep)', 'Tier 2 (Interrupt)', 'Tier 3 (AI Audio)', 'Tier 4 (Camera)', 'Tier 5 (WiFi/Cloud)'],
+        datasets: [{
+          label: 'Current Draw (mA)',
+          data: [0.01, 80, 82, 150, 200],
+          backgroundColor: [
+            'rgba(255, 255, 255, 0.1)',
+            'rgba(255, 87, 34, 0.8)',
+            'rgba(255, 87, 34, 0.8)',
+            'rgba(255, 87, 34, 0.8)',
+            'rgba(255, 87, 34, 1.0)'
+          ],
+          borderWidth: 0,
+          borderRadius: 4,
+          barThickness: 40
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(0,0,0,0.9)',
+            titleFont: { family: 'monospace' },
+            bodyFont: { family: 'monospace' }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: 'rgba(255,255,255,0.5)', font: { family: 'monospace' } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: 'rgba(255,255,255,0.7)', font: { family: 'monospace', size: 11 } }
+          }
+        }
+      }
+    });
+
+    const lifeCtx = document.getElementById('lifeChart').getContext('2d');
+    new Chart(lifeCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Stock (3 Days)', 'Bare Sensors (39 Days)', 'Full Opt. (764 Days)'],
+        datasets: [{
+          label: 'Battery Life (Days)',
+          data: [3, 39, 764],
+          backgroundColor: 'rgba(46, 204, 113, 0.8)',
+          borderRadius: 4,
+          barThickness: 60
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            type: 'logarithmic',
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            ticks: { color: 'rgba(255,255,255,0.5)', font: { family: 'monospace' } }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: 'rgba(255,255,255,0.8)', font: { family: 'monospace', size: 12 } }
+          }
+        }
+      }
+    });
+  </script>
 </body>
 </html>

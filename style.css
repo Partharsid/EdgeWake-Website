@@ -373,3 +373,68 @@ footer {
     border-bottom: 1px solid var(--border);
   }
 }
+
+/* --- Typography Fixes --- */
+.code-block-wrapper pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.code-block-wrapper {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+@media (max-width: 900px) {
+  .code-block-wrapper {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Developer Profile --- */
+.dev-profile {
+  margin-top: var(--space-xl);
+  padding: var(--space-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.dev-profile h3 {
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+}
+.dev-profile h2 {
+  font-size: 2rem;
+  margin-bottom: var(--space-xs);
+}
+.dev-profile p {
+  color: var(--muted);
+  max-width: 600px;
+}
+.dev-links {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+.dev-links a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.dev-links a:hover {
+  color: var(--primary);
+}
+
+/* --- Graphs --- */
+.chart-container {
+  width: 100%;
+  height: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: var(--space-md);
+  margin: var(--space-md) 0;
+  position: relative;
+}
