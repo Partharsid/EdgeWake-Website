@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EdgeWake | Analytics</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="logo">EDGEWAKE //</div>
+    <div class="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="code.html">Firmware & Code</a>
+      <a href="analysis.html" class="active">Analytics</a>
+    </div>
+  </nav>
+
+  <main class="analysis-page">
+    <header class="page-header">
+      <h1 class="display-title">Battery Analytics</h1>
+      <p class="body-lead">Mathematical models proving 2.1 years of operational longevity on a single 18650 lithium-ion cell.</p>
+    </header>
+
+    <section class="analysis-section">
+      <div class="section-heading">
+        <h2>Power Consumption by Tier</h2>
+        <p>The entire philosophy of EdgeWake is that WiFi and AI consume massive amounts of battery. By keeping the device in Deep Sleep and only waking up in isolated Tiers, we drastically reduce the average current draw.</p>
+      </div>
+
+      <div class="data-table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>State / Action</th>
+              <th>Current Draw</th>
+              <th>Duration per Trigger</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="accent-text">01</td>
+              <td>Deep Sleep (Base State)</td>
+              <td><strong>~10 µA</strong></td>
+              <td>99.9% of the time</td>
+            </tr>
+            <tr>
+              <td class="accent-text">02</td>
+              <td>Hardware Interrupt</td>
+              <td><strong>~80 mA</strong></td>
+              <td>~0.2 seconds</td>
+            </tr>
+            <tr>
+              <td class="accent-text">03</td>
+              <td>Microphone + Edge AI (TinyML)</td>
+              <td><strong>~82 mA</strong></td>
+              <td>~2.0 seconds</td>
+            </tr>
+            <tr>
+              <td class="accent-text">04</td>
+              <td>OV2640 Capture + Flash LED</td>
+              <td><strong>~150 mA</strong></td>
+              <td>~1.0 seconds</td>
+            </tr>
+            <tr>
+              <td class="accent-text">05</td>
+              <td>WiFi TX (Telegram POST)</td>
+              <td><strong>~200 mA</strong></td>
+              <td>~2.0 seconds</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="highlight-block">
+        <div class="highlight-label">TOTAL ACTIVE PROFILE</div>
+        <p>Total Active Time per Alert: <strong>~5.2 seconds</strong>.</p>
+        <p>Average Active Current: <strong>~135 mA</strong> for 5.2 seconds.</p>
+        <p class="muted-text">Because the device sleeps immediately after Tier 5, the absolute active energy used per event is incredibly small.</p>
+      </div>
+    </section>
+
+    <section class="analysis-section">
+      <div class="section-heading">
+        <h2>Battery Life Scenarios</h2>
+        <p>Assuming a standard 18650 Li-ion battery (3000 mAh, derated to 2400 mAh) and 2 false alarms per day.</p>
+      </div>
+
+      <div class="bento-grid">
+
+        <div class="bento-item">
+          <div class="bento-label">SCENARIO A // THE STOCK PROTOTYPE</div>
+          <h3>~3 Days</h3>
+          <p>If built out-of-the-box, the inefficient AMS1117 voltage regulator on the ESP32-CAM and the LM393 chips + LEDs on the sensor modules drain power continuously.</p>
+          <div class="calc-block">
+            <span>Total Sleep Current: <strong>~32.5 mA</strong></span>
+            <span>2400 mAh / 32.5 mA = 73.8 hours</span>
+          </div>
+        </div>
+
+        <div class="bento-item">
+          <div class="bento-label">SCENARIO B // BARE SENSOR MOD</div>
+          <h3>~39 Days</h3>
+          <p>By bypassing the sensor circuit boards and wiring the bare sensor tips directly to the ESP32 pins with high-value pull-down resistors, the LM393 chips and LEDs are eliminated.</p>
+          <div class="calc-block">
+            <span>Total Sleep Current: <strong>~2.55 mA</strong></span>
+            <span>2400 mAh / 2.55 mA = 941 hours</span>
+          </div>
+        </div>
+
+        <div class="bento-item highlight-bento">
+          <div class="bento-label">SCENARIO C // FULL OPTIMIZATION</div>
+          <h3>~2.1 Years</h3>
+          <p>To reach commercial-grade battery life, the inefficient AMS1117 voltage regulator is desoldered and replaced with an ultra-low-dropout MCP1700 or HT7333 regulator.</p>
+          <div class="calc-block">
+            <span>Total Sleep Current: <strong>~115 µA</strong></span>
+            <span>Total Daily Drain = <strong>3.138 mAh/day</strong></span>
+            <span class="accent-text">2400 mAh / 3.138 mAh = 764 days</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>EdgeWake Research Project &copy; 2026</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

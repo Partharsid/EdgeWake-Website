@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EdgeWake | Firmware & Code</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav class="site-nav">
+    <div class="logo">EDGEWAKE //</div>
+    <div class="nav-links">
+      <a href="index.html">Overview</a>
+      <a href="code.html" class="active">Firmware & Code</a>
+      <a href="analysis.html">Analytics</a>
+    </div>
+  </nav>
+
+  <main class="code-page">
+    <header class="page-header">
+      <h1 class="display-title">Firmware Architecture</h1>
+      <p class="body-lead">An exhaustive, line-by-line breakdown of the EdgeWake C++ codebase running on the ESP32-CAM.</p>
+    </header>
+
+    <div class="file-section">
+      <h2>1. Configuration <code>[config.h]</code></h2>
+      <p class="file-desc">Acts as the central dictionary for all hardware pins and credentials.</p>
+
+      <div class="code-block-wrapper">
+        <pre><code>#define WIFI_SSID       "YOUR_WIFI_SSID"
+#define TELEGRAM_BOT_TOKEN "YOUR_BOT_TOKEN"
+#define TELEGRAM_CHAT_ID   "YOUR_CHAT_ID"</code></pre>
+        <div class="code-expl">Defines macros for credentials. The preprocessor replaces these throughout the code, keeping sensitive data in one file.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>#define FLAME_SENSOR_PIN   GPIO_NUM_13
+#define VIBRATION_SENSOR_PIN  GPIO_NUM_33</code></pre>
+        <div class="code-expl">Assigns sensors to specific pins. GPIO 13 and 33 are strictly chosen because they are RTC (Real-Time Clock) GPIOs, which are the only pins capable of waking the ESP32 from Deep Sleep.</div>
+      </div>
+    </div>
+
+    <div class="file-section">
+      <h2>2. Main Logic <code>[EdgeWake_Main.ino]</code></h2>
+      <p class="file-desc">The primary state machine executing the 5-Tier cascade.</p>
+
+      <div class="code-block-wrapper">
+        <pre><code>RTC_DATA_ATTR int bootCount = 0;</code></pre>
+        <div class="code-expl"><code>RTC_DATA_ATTR</code> places the variable in RTC slow memory. Unlike standard RAM, RTC memory remains powered during Deep Sleep, allowing us to track total wakes.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>void setup() {
+  esp_sleep_wakeup_cause_t wakeReason = esp_sleep_get_wakeup_cause();
+  if (wakeReason != ESP_SLEEP_WAKEUP_EXT1) {
+    goToDeepSleep();
+    return;
+  }</code></pre>
+        <div class="code-expl"><code>setup()</code> runs on every wake. We query <code>esp_sleep_get_wakeup_cause()</code>. If the cause is not <code>EXT1</code> (the hardware interrupt mask for our sensors), it was a manual reset, so we immediately return to sleep to preserve battery.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  uint64_t wakeupPins = esp_sleep_get_ext1_wakeup_status();
+  String alertType = "Unknown";
+  if (wakeupPins &amp; (1ULL &lt;&lt; FLAME_SENSOR_PIN)) {
+    alertType = "Fire";
+  } else if (wakeupPins &amp; (1ULL &lt;&lt; VIBRATION_SENSOR_PIN)) {
+    alertType = "Vibration";
+  }</code></pre>
+        <div class="code-expl">We identify the exact hardware trigger. <code>esp_sleep_get_ext1_wakeup_status()</code> returns a 64-bit bitmask. We use a bitwise AND (<code>&amp;</code>) against a left-shifted (<code>&lt;&lt;</code>) 1 to see which specific pin went HIGH.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  if (initMicrophone()) {
+    isRealThreat = verifyThreatAudio();
+    deinitMicrophone();
+  }
+  if (!isRealThreat) {
+    goToDeepSleep();
+    return;
+  }</code></pre>
+        <div class="code-expl"><strong>Tier 3:</strong> We initialize I2S, run the AI audio check, and immediately de-initialize the microphone to free DMA channels. If the AI flags a false alarm, we sleep.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  camera_fb_t *photo = NULL;
+  if (initCamera()) {
+    photo = capturePhoto();
+  }</code></pre>
+        <div class="code-expl"><strong>Tier 4:</strong> The OV2640 camera is initialized. <code>camera_fb_t</code> is a pointer to the Frame Buffer structure in PSRAM containing the JPEG payload.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  if (photo) {
+    String message = "🚨 EDGEWAKE ALERT 🚨\nDanger Detected: " + alertType;
+    sendAlertToTelegram(photo, message);
+    esp_camera_fb_return(photo);
+  }</code></pre>
+        <div class="code-expl"><strong>Tier 5:</strong> We execute the Telegram POST request. Crucially, <code>esp_camera_fb_return(photo)</code> must be called immediately after transmission to free the PSRAM buffer and prevent catastrophic memory leaks on the next cycle.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>void goToDeepSleep() {
+  uint64_t wakeMask = (1ULL &lt;&lt; FLAME_SENSOR_PIN) | (1ULL &lt;&lt; VIBRATION_SENSOR_PIN);
+  esp_sleep_enable_ext1_wakeup(wakeMask, ESP_EXT1_WAKEUP_ANY_HIGH);</code></pre>
+        <div class="code-expl">Configures the sleep state. <code>ESP_EXT1_WAKEUP_ANY_HIGH</code> instructs the power management unit to wake the main CPU if any of the masked pins receive a high voltage signal.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  rtc_gpio_isolate((gpio_num_t)I2S_SD_PIN);
+  delay(5000);
+  esp_deep_sleep_start();
+}</code></pre>
+        <div class="code-expl"><code>rtc_gpio_isolate</code> prevents electrical leakage through the microphone pin. The <code>delay(5000)</code> is a mechanical debounce—it forces the CPU to wait 5 seconds, allowing analog sensor capacitors to drain before sleeping, preventing instant false re-triggers.</div>
+      </div>
+    </div>
+
+    <div class="file-section">
+      <h2>3. Artificial Intelligence <code>[audio_utils.h]</code></h2>
+      <p class="file-desc">Handles I2S DMA memory and Edge Impulse CNN execution.</p>
+
+      <div class="code-block-wrapper">
+        <pre><code>const i2s_config_t i2s_config = {
+  .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),
+  .sample_rate = 16000,
+  .bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT,</code></pre>
+        <div class="code-expl">Configures the I2S peripheral to run in Master/Receive mode at exactly 16 kHz (the required sample rate for our trained Edge Impulse model).</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>int total_samples = 32000;
+int16_t *audioBuffer = (int16_t *)ps_malloc(total_samples * sizeof(int16_t));</code></pre>
+        <div class="code-expl">Calculates 2 seconds of audio (16,000 * 2). Allocates memory using <code>ps_malloc</code> to force the allocation into external PSRAM, as the internal DRAM is too small for a 64KB array.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  for (int i = 0; i &lt; total_samples; i += 512) {
+    i2s_read(I2S_PORT, &amp;audioBuffer[i], 512 * sizeof(int16_t), &amp;bytesRead, portMAX_DELAY);
+  }</code></pre>
+        <div class="code-expl">Pulls raw audio from the I2S DMA buffer in 512-sample chunks using a blocking <code>portMAX_DELAY</code> read until 2 seconds are recorded.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  signal_t signal;
+  numpy::signal_from_buffer(audioBuffer, total_samples, &amp;signal);
+  ei_impulse_result_t result = { 0 };
+  run_classifier(&amp;signal, &amp;result, false);</code></pre>
+        <div class="code-expl">Wraps the raw C-array into an Edge Impulse <code>signal_t</code> structure, then passes it to <code>run_classifier</code>, which executes the 1D CNN inference engine.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  if (label == "fire") fireScore = score;
+  if (label == "chainsaw") chainsawScore = score;</code></pre>
+        <div class="code-expl">Iterates through the model classification output. If the confidence score for "fire" or "chainsaw" exceeds 0.60 (60%), the code returns <code>true</code>.</div>
+      </div>
+    </div>
+
+    <div class="file-section">
+      <h2>4. Camera Utilities <code>[camera_utils.h]</code></h2>
+      <p class="file-desc">Manages OV2640 initialization and exposure logic.</p>
+
+      <div class="code-block-wrapper">
+        <pre><code>  config.pixel_format = PIXFORMAT_JPEG;
+  if (psramFound()) {
+    config.frame_size = FRAMESIZE_SVGA;
+    config.jpeg_quality = 10;</code></pre>
+        <div class="code-expl">Sets the camera to encode JPEG in hardware. If PSRAM is detected, it utilizes SVGA resolution (800x600) with a high quality factor of 10 (lower is better).</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  digitalWrite(FLASH_LED_PIN, HIGH);
+  delay(150);
+  camera_fb_t *discard = esp_camera_fb_get();
+  if (discard) esp_camera_fb_return(discard);
+  camera_fb_t *fb = esp_camera_fb_get();</code></pre>
+        <div class="code-expl"><strong>Critical Exposure Logic:</strong> The flash LED is turned on. We capture a frame and instantly discard it. The camera sensor auto-exposure mechanism requires one frame to adjust to the sudden flash brightness. The second frame (<code>fb</code>) is perfectly exposed.</div>
+      </div>
+    </div>
+
+    <div class="file-section">
+      <h2>5. Telegram Integration <code>[telegram.h]</code></h2>
+      <p class="file-desc">Handles RAM-safe multipart HTTP streaming.</p>
+
+      <div class="code-block-wrapper">
+        <pre><code>  WiFiClientSecure client;
+  client.setInsecure();
+  client.connect("api.telegram.org", 443);</code></pre>
+        <div class="code-expl">Initializes a TLS/SSL connection to Telegram. <code>setInsecure()</code> bypasses root certificate validation, drastically simplifying code maintenance while retaining encryption.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  String boundary = "----EdgeWakeBoundary123456";</code></pre>
+        <div class="code-expl">Defines the boundary string required by the <code>multipart/form-data</code> HTTP standard to separate the text payload from the binary image payload.</div>
+      </div>
+
+      <div class="code-block-wrapper">
+        <pre><code>  client.print(head);
+  client.write(fb-&gt;buf, fb-&gt;len);
+  client.print(tail);</code></pre>
+        <div class="code-expl"><strong>Memory Safety:</strong> Instead of constructing the entire HTTP request in a massive string (which would crash the ESP32 via heap fragmentation), we stream it directly to the socket. We print the headers, write the raw binary JPEG array, and print the tail.</div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>EdgeWake Research Project &copy; 2026</p>
+  </footer>
+</body>
+</html>
